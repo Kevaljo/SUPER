@@ -1,0 +1,27 @@
+# Secrets and local settings — never committed (use backend/.env.example)
+backend/.env
+frontend/.env
+
+# Local Python env
+backend/.venv/
+.venv/
+
+# Generated runtime data (SQLite index, guide JSON, audio, test PDFs)
+backend/runtime/
+backend/app/runtime/
+*.sqlite3
+*.mp3
+
+# Python caches
+__pycache__/
+*.pyc
+
+# Node
+frontend/node_modules/
+frontend/dist/
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
