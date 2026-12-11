@@ -25,3 +25,8 @@ frontend/dist/
 Thumbs.db
 .idea/
 .vscode/
+
+# Additional secrets and generated files
+.env
+**/.pytest_cache/
+*.swp

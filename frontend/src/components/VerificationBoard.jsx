@@ -1,3 +1,6 @@
+import { useState } from 'react';
+import { suggestMedicines } from '../api/client.js';
+
 const CODE_OPTIONS = ['', 'OD', 'BD', 'TDS', 'QID', 'HS', 'SOS'];
 const SLOT_LABELS = {
   morning: 'Morning',
@@ -10,6 +13,20 @@ const SLOT_LABELS = {
 };
 
 export default function VerificationBoard({ draft, onChange }) {
+  const [suggestions, setSuggestions] = useState([]);
+
+  const loadSuggestions = async (value) => {
+    if (!value || value.trim().length < 2) {
+      setSuggestions([]);
+      return;
+    }
+    try {
+      const data = await suggestMedicines(value.trim());
+      setSuggestions(data.suggestions || []);
+    } catch {
+      setSuggestions([]);
+    }
+  };
   const updateMed = (index, patch) => {
     const medications = draft.medications.map((med, i) => (i === index ? { ...med, ...patch } : med));
     onChange({ ...draft, medications });
@@ -73,7 +90,35 @@ export default function VerificationBoard({ draft, onChange }) {
             <div className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-4">
               <div className="col-span-2">
                 <label className="label" htmlFor={`name-${index}`}>Medicine</label>
-                <input id={`name-${index}`} className="input" value={med.name} onChange={(e) => updateMed(index, { name: e.target.value })} />
+                <input
+                  id={`name-${index}`}
+                  className="input"
+                  value={med.name}
+                  placeholder="Start typing, e.g. dolo"
+                  onChange={(e) => {
+                    updateMed(index, { name: e.target.value });
+                    loadSuggestions(e.target.value);
+                  }}
+                />
+                {suggestions.length > 0 && (
+                  <ul className="mt-1 max-h-44 overflow-auto rounded-lg border border-clinical/40 bg-white p-1 shadow-sm dark:bg-slate-800">
+                    {suggestions.map((item) => (
+                      <li key={item.key}>
+                        <button
+                          type="button"
+                          className="w-full rounded px-2 py-1.5 text-left hover:bg-clinical-soft dark:hover:bg-slate-700"
+                          onClick={() => {
+                            updateMed(index, { name: item.display, purpose: item.purpose });
+                            setSuggestions([]);
+                          }}
+                        >
+                          <span className="block text-sm font-bold text-ink dark:text-slate-100">{item.display}</span>
+                          <span className="block text-[11px] font-semibold text-slate-500">{item.purpose}</span>
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                )}
               </div>
               <div>
                 <label className="label" htmlFor={`dose-${index}`}>Dosage</label>

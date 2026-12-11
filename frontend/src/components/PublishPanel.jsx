@@ -13,6 +13,7 @@ export default function PublishPanel({
   onBusy,
   onError,
   busy,
+  titleLabel = '',
 }) {
   const [copied, setCopied] = useState(false);
 
@@ -21,6 +22,7 @@ export default function PublishPanel({
     onBusy(true);
     try {
       const res = await generateGuide({
+        title_label: titleLabel || '',
         medications: draft.medications.map((m) => ({
           name: m.name,
           form: m.form || '',

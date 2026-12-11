@@ -130,6 +130,27 @@ are configurable because they depend on the pipeline configured in your ULCA acc
 If BHASHINI fails or its response fails the Devanagari/Gujarati script check, the backend
 falls back to `deep-translator` + `edge-tts`/`gTTS` automatically — no keys required.
 
+## Admin panel
+
+Accounts with the admin role can open `/admin` to manage every user, hospital assignment and role.
+
+1. Set the admin email in `backend/.env`:
+
+   ```
+   ADMIN_EMAILS=you@hospital.org
+   ```
+
+2. Restart the backend (or register with that email). Matching accounts are promoted on every start.
+3. Sign in and open **Admin** in the navbar.
+
+Admins can promote a user to `doctor` or `admin`, reassign the hospital and department that appear on PDF headers, and deactivate an account — which revokes its sessions immediately. Two guardrails are enforced server-side: you cannot change your own role or deactivate yourself, and the last active admin cannot be removed. Every change is written to the audit trail as `ADMIN_UPDATE_USER`.
+
+Endpoints: `GET /api/admin/stats`, `GET /api/admin/users`, `PATCH /api/admin/users/{id}` — all admin-only, mutations also require `X-CSRF-Token`.
+
+## Medicine suggestions
+
+`GET /api/medicines/suggest?q=dolo` (signed-in staff) returns well-known generic and Indian brand names with a plain-language purpose, used as autocomplete on the nurse verification screen. The catalog is the `medicines` block of `backend/app/data/medical_dictionary.json`; a brand that is not listed is simply not suggested, and nothing is ever guessed.
+
 ## Privacy and safety
 
 - PII (names, phone, address, UHID/IPD, Aadhaar, e-mail) is regex-redacted in `parser_service.py` *before* segmentation or translation.

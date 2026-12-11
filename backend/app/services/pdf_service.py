@@ -44,7 +44,13 @@ def _font_path(lang: str) -> Path | None:
     return None
 
 
-def build_guide_pdf(guide_id: str, block: dict, safety_notice: str) -> Path:
+def build_guide_pdf(
+    guide_id: str,
+    block: dict,
+    safety_notice: str,
+    hospital_name: str = "",
+    target_dir: Path | None = None,
+) -> Path:
     """Render the patient guide in its own regional script on an A4 page.
 
     Uses TextWriter rather than page.insert_text: insert_text does not shape or
@@ -100,6 +106,8 @@ def build_guide_pdf(guide_id: str, block: dict, safety_notice: str) -> Path:
         y += gap
 
     draw("SAMAJH", 9, TEAL, gap=2)
+    if hospital_name:
+        draw(hospital_name, 10, INK, gap=2)
     draw(block.get("greeting", ""), 18, INK, gap=14)
 
     for med in block.get("medicines", []):
@@ -121,7 +129,7 @@ def build_guide_pdf(guide_id: str, block: dict, safety_notice: str) -> Path:
     y += 10
     draw(safety_notice, 9, AMBER, gap=0)
 
-    target = DATA_DIR.parent / "runtime" / f"{guide_id}-{lang}.pdf"
+    target = (target_dir or (DATA_DIR.parent / "runtime")) / f"{guide_id}-{lang}.pdf"
     target.parent.mkdir(parents=True, exist_ok=True)
     doc.save(str(target))
     doc.close()

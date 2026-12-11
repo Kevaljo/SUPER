@@ -9,6 +9,9 @@
   body {
     @apply bg-paper text-ink antialiased;
   }
+  html.dark body {
+    @apply bg-slate-900 text-slate-100;
+  }
   :focus-visible {
     @apply outline outline-4 outline-offset-2 outline-saffron;
   }
@@ -34,5 +37,73 @@
   .input {
     @apply w-full rounded-lg border-2 border-slate-300 bg-white px-3 py-2 text-[15px] text-ink
       focus:border-clinical focus:outline-none;
+  }
+  html.dark .card {
+    @apply border-slate-700 bg-slate-800 text-slate-100;
+  }
+  html.dark .input {
+    @apply border-slate-600 bg-slate-900 text-slate-100;
+  }
+  html.dark .label {
+    @apply text-slate-300;
+  }
+  html.dark .btn-secondary {
+    @apply border-clinical bg-slate-800 text-clinical-soft;
+  }
+}
+
+/* Most components use fixed light utilities, so dark mode remaps them here
+   rather than duplicating a dark: variant on every element. */
+@layer utilities {
+  html.dark .bg-white {
+    @apply bg-slate-800;
+  }
+  html.dark .bg-paper {
+    @apply bg-slate-900;
+  }
+  html.dark .bg-slate-50 {
+    @apply bg-slate-900;
+  }
+  html.dark .bg-slate-100 {
+    @apply bg-slate-800;
+  }
+  html.dark .bg-slate-200 {
+    @apply bg-slate-700;
+  }
+  html.dark .text-ink {
+    @apply text-slate-100;
+  }
+  html.dark .text-ink-soft {
+    @apply text-slate-300;
+  }
+  html.dark .text-slate-600 {
+    @apply text-slate-300;
+  }
+  html.dark .text-slate-500 {
+    @apply text-slate-400;
+  }
+  html.dark .border-slate-200 {
+    @apply border-slate-700;
+  }
+  html.dark .border-slate-300 {
+    @apply border-slate-600;
+  }
+  html.dark .bg-clinical-soft {
+    @apply bg-teal-900;
+  }
+  html.dark .text-clinical-dark {
+    @apply text-teal-200;
+  }
+  html.dark .bg-saffron-soft {
+    background-color: rgb(120 53 15 / 0.45);
+  }
+  html.dark .text-saffron-dark {
+    @apply text-amber-200;
+  }
+  html.dark .bg-white\/95 {
+    background-color: rgb(15 23 42 / 0.95);
+  }
+  html.dark .bg-slate-50\/50 {
+    background-color: rgb(15 23 42 / 0.5);
   }
 }

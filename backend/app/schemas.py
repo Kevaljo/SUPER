@@ -55,6 +55,7 @@ class ExtractResponse(BaseModel):
 
 
 class GenerateGuideRequest(BaseModel):
+    title_label: str = ""
     medications: list[Medication] = Field(default_factory=list)
     lifestyle_and_precautions: Section = Field(default_factory=Section)
     follow_up: Section = Field(default_factory=Section)
@@ -96,6 +97,44 @@ class GenerateGuideResponse(BaseModel):
     expires_at: str
     languages: list[Language]
     status: str = "published"
+
+
+class RegisterRequest(BaseModel):
+    full_name: str = Field(min_length=2, max_length=120)
+    email: str = Field(max_length=200)
+    password: str = Field(max_length=200)
+    hospital_name: str = Field(default="", max_length=160)
+    default_language: Language = "hi"
+
+
+class LoginRequest(BaseModel):
+    email: str
+    password: str
+
+
+class ProfileUpdate(BaseModel):
+    full_name: str | None = None
+    hospital_name: str | None = None
+    department: str | None = None
+    default_language: Language | None = None
+
+
+class ChangePasswordRequest(BaseModel):
+    current_password: str
+    new_password: str
+
+
+class CustomTermCreate(BaseModel):
+    term_key: str = Field(min_length=2, max_length=80)
+    generic_name: str = Field(min_length=2, max_length=120)
+    plain_description: str = Field(default="", max_length=300)
+
+
+class AdminUserUpdate(BaseModel):
+    role: Literal["staff", "doctor", "admin"] | None = None
+    hospital_name: str | None = None
+    department: str | None = None
+    is_active: bool | None = None
 
 
 class GuideResponse(BaseModel):

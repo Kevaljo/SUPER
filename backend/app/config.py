@@ -1,3 +1,4 @@
+import os
 from functools import lru_cache
 from pathlib import Path
 
@@ -6,8 +7,9 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 BASE_DIR = Path(__file__).resolve().parent
 PROJECT_DIR = BASE_DIR.parent
 DATA_DIR = BASE_DIR / "data"
-RUNTIME_DIR = BASE_DIR / "runtime"
+RUNTIME_DIR = Path(os.environ.get("SAMAJH_RUNTIME_DIR") or (BASE_DIR / "runtime"))
 AUDIO_DIR = RUNTIME_DIR / "audio"
+DB_PATH = RUNTIME_DIR / "samajh.db"
 
 
 class Settings(BaseSettings):
@@ -16,6 +18,11 @@ class Settings(BaseSettings):
 
     app_name: str = "SAMAJH API"
     guide_ttl_hours: int = 24
+    session_ttl_hours: int = 24
+    cookie_secure: bool = False
+    """Set COOKIE_SECURE=true when the app is served over HTTPS."""
+    auth_rate_limit_attempts: int = 10
+    """Sliding-window limit per IP for login/register (window is 15 minutes)."""
     max_upload_mb: int = 15
     max_pdf_pages: int = 5
     cors_origins: str = "http://localhost:5173,http://127.0.0.1:5173"
@@ -28,6 +35,9 @@ class Settings(BaseSettings):
 
     public_base_url: str = "http://localhost:5173"
     """Used when building the share_url returned to the staff portal."""
+
+    admin_emails: str = ""
+    """Comma-separated accounts promoted to the admin role on startup."""
 
     # BHASHINI ULCA (optional). Leave blank to use the open-source fallback.
     bhashini_user_id: str = ""
@@ -43,6 +53,10 @@ class Settings(BaseSettings):
     @property
     def bhashini_enabled(self) -> bool:
         return bool(self.bhashini_user_id and self.bhashini_api_key and self.bhashini_pipeline_id)
+
+    @property
+    def admin_email_list(self) -> list[str]:
+        return [e.strip().lower() for e in self.admin_emails.split(",") if e.strip()]
 
     @property
     def cors_origin_list(self) -> list[str]:

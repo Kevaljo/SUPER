@@ -3,6 +3,8 @@ import { Link, useParams } from 'react-router-dom';
 import { getGuide, pdfUrl } from '../api/client.js';
 import AudioButton from '../components/AudioButton.jsx';
 import SafetyBanner from '../components/SafetyBanner.jsx';
+import ThankYouCard from '../components/ThankYouCard.jsx';
+import ThemeToggle from '../components/ThemeToggle.jsx';
 import { LANGUAGE_TABS, SLOT_META, foodLabel, langAttr, langFont } from '../lib/format.js';
 
 export default function PatientGuide() {
@@ -57,10 +59,12 @@ export default function PatientGuide() {
 
   return (
     <div className={`mx-auto min-h-screen max-w-md bg-paper pb-28 ${font}`}>
-      <header className="sticky top-0 z-10 border-b border-slate-200 bg-white/95 px-4 pb-3 pt-4 backdrop-blur">
-        <p className="text-center text-lg font-extrabold text-clinical">
-          SAMAJH <span className="font-deva">(समझ)</span>
-        </p>
+      <header className="sticky top-0 z-10 border-b border-slate-200 bg-white/95 px-4 pb-3 pt-4 backdrop-blur dark:border-slate-700 dark:bg-slate-900/95">
+        <div className="flex items-center justify-between">
+          <span className="w-11" aria-hidden="true" />
+          <p className="text-center text-lg font-extrabold text-clinical">SAMAJH <span className="font-deva">(समझ)</span></p>
+          <ThemeToggle />
+        </div>
         <p className="text-center text-sm font-semibold text-slate-500" lang={attr}>{block.greeting}</p>
 
         <div className="mt-3 grid grid-cols-3 gap-1 rounded-xl bg-slate-100 p-1" role="group" aria-label="Choose language">
@@ -163,6 +167,8 @@ export default function PatientGuide() {
             ))}
           </ul>
         )}
+
+        <ThankYouCard lang={lang} />
 
         <SafetyBanner text={guide.safety_notice} />
       </main>

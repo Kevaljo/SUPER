@@ -26,10 +26,13 @@ logger = logging.getLogger(__name__)
 
 DEEPL_TRANSLATOR_CODE = {"hi": "hi", "gu": "gu", "en": "en"}
 EDGE_VOICES = {
-    "hi": "hi-IN-MadhurNeural",
-    "gu": "gu-IN-NiranjanNeural",
-    "en": "en-IN-PrabhatNeural",
+    "hi": "hi-IN-SwaraNeural",
+    "gu": "gu-IN-DhwaniNeural",
+    "en": "en-IN-NeerjaNeural",
 }
+# Elderly and low-literacy listeners need a slower, clearer pace than the default.
+# Gujarati is spoken more slowly than Hindi here: listeners reported it was harder to follow.
+EDGE_RATE = {"hi": "-10%", "gu": "-16%", "en": "-8%"}
 BHASHINI_SOURCE_LANG = "en"
 BHASHINI_TGT_LANG = {"hi": "hi", "gu": "gu", "en": "en"}
 BHASHINI_TTS_LANG = {"hi": "hi", "gu": "gu", "en": "en"}
@@ -263,13 +266,13 @@ def _edge_tts(text: str, lang: str, target: Path) -> None:
         "import asyncio, sys\n"
         "import edge_tts\n"
         "async def run():\n"
-        "    c = edge_tts.Communicate(sys.argv[1], sys.argv[2])\n"
+        "    c = edge_tts.Communicate(sys.argv[1], sys.argv[2], rate=sys.argv[4])\n"
         "    await c.save(sys.argv[3])\n"
         "asyncio.run(run())\n"
     )
     workdir = Path(__file__).resolve().parents[2]
     subprocess.run(
-        [sys.executable, "-c", script, text, EDGE_VOICES[lang], str(target)],
+        [sys.executable, "-c", script, text, EDGE_VOICES[lang], str(target), EDGE_RATE[lang]],
         cwd=str(workdir),
         check=True,
         timeout=90,
@@ -279,7 +282,7 @@ def _edge_tts(text: str, lang: str, target: Path) -> None:
 async def _save_edge(text: str, lang: str, target: Path) -> None:
     import edge_tts
 
-    await edge_tts.Communicate(text, EDGE_VOICES[lang]).save(str(target))
+    await edge_tts.Communicate(text, EDGE_VOICES[lang], rate=EDGE_RATE[lang]).save(str(target))
 
 
 def _gtts(text: str, lang: str, target: Path) -> None:
@@ -288,9 +291,18 @@ def _gtts(text: str, lang: str, target: Path) -> None:
     gTTS(text=text, lang=GTTS_LANG[lang]).save(str(target))
 
 
+def _speech_ready(text: str) -> str:
+    """Strip list bullets and markdown so the voice reads sentences, not symbols."""
+    cleaned = re.sub(r"[\u2022*_#]+", " ", text)
+    cleaned = re.sub(r"\s*\n+\s*", ". ", cleaned)
+    cleaned = re.sub(r"\s{2,}", " ", cleaned)
+    return cleaned.strip()
+
+
 def synthesise_audio(text: str, lang: str, target: Path) -> str:
     """Write a real MP3 at `target` and return the engine name."""
     target.parent.mkdir(parents=True, exist_ok=True)
+    text = _speech_ready(text)
     if _bhashini.enabled:
         try:
             audio = _bhashini.tts(text, lang)

@@ -36,31 +36,48 @@ def _translate_block(texts: list[str], lang: str) -> tuple[list[str], str]:
     return language_service.translate_texts(texts, lang)
 
 
-def build_guide(request: GenerateGuideRequest) -> tuple[str, dict, float]:
+def build_guide(
+    request: GenerateGuideRequest,
+    owner_user_id: str,
+    title_label: str = "",
+    hospital_name: str = "",
+) -> tuple[str, dict, float]:
     guide_id = storage_service.new_guide_id()
     medicines = request.medications
     precautions = _clean_items(request.lifestyle_and_precautions.items)
     follow_up = _clean_items(request.follow_up.items)
+    audio_root = storage_service.audio_dir(owner_user_id, guide_id)
+    audio_root.mkdir(parents=True, exist_ok=True)
 
     languages: dict[str, GuideLanguageBlock] = {}
     warnings: list[str] = []
     for lang in dict.fromkeys(request.languages):
-        block, block_warnings = _build_language_block(guide_id, lang, medicines, precautions, follow_up)
+        block, block_warnings = _build_language_block(
+            guide_id, audio_root, lang, medicines, precautions, follow_up
+        )
         languages[lang] = block
         warnings.extend(block_warnings)
 
     payload = {
         "guide_id": guide_id,
+        "hospital_name": hospital_name,
         "languages": {code: block.model_dump() for code, block in languages.items()},
         "safety_notice": SAFETY_NOTICE,
         "warnings": warnings,
     }
-    expires = storage_service.save_guide(guide_id, payload)
+    expires = storage_service.save_guide(
+        guide_id,
+        owner_user_id,
+        payload,
+        title_label=title_label,
+        languages=list(languages),
+    )
     return guide_id, payload, expires
 
 
 def _build_language_block(
     guide_id: str,
+    audio_root,
     lang: Language,
     medicines: list,
     precautions: list[str],
@@ -114,9 +131,16 @@ def _build_language_block(
     audio_filename = f"{speech_lang}.mp3"
     audio_engine = "not_generated"
     if speech_parts:
-        target = storage_service.AUDIO_DIR / guide_id / audio_filename
+        target = audio_root / audio_filename
         try:
-            audio_engine = language_service.synthesise_audio(" ".join(speech_parts), speech_lang, target)
+            # Each segment must end with a full stop, otherwise the engine runs
+            # sentences together and older listeners lose the boundaries.
+            speech_text = " ".join(
+                part.strip() if part.strip()[-1:] in "।.!" else part.strip() + "."
+                for part in speech_parts
+                if part.strip()
+            )
+            audio_engine = language_service.synthesise_audio(speech_text, speech_lang, target)
         except RuntimeError as exc:
             logger.error("Audio generation failed for %s: %s", lang, exc)
             audio_filename = ""

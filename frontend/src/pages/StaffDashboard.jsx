@@ -1,18 +1,22 @@
 import { useMemo, useState } from 'react';
 import { extractSummary } from '../api/client.js';
+import Navbar from '../components/Navbar.jsx';
 import PublishPanel from '../components/PublishPanel.jsx';
 import VerificationBoard from '../components/VerificationBoard.jsx';
+import { useAuth } from '../context/AuthContext.jsx';
 
 const ACCEPT = '.pdf,.png,.jpg,.jpeg';
 const ALLOWED = ['application/pdf', 'image/png', 'image/jpeg'];
 
 export default function StaffDashboard() {
+  const { user } = useAuth();
   const [file, setFile] = useState(null);
   const [busy, setBusy] = useState('');
   const [error, setError] = useState('');
   const [result, setResult] = useState(null);
   const [draft, setDraft] = useState(null);
-  const [languages, setLanguages] = useState(['hi']);
+  const [languages, setLanguages] = useState(() => [user?.default_language === 'gu' ? 'gu' : 'hi']);
+  const [titleLabel, setTitleLabel] = useState('');
   const [piiAnonymized, setPiiAnonymized] = useState(false);
   const [consent, setConsent] = useState(false);
   const [published, setPublished] = useState(null);
@@ -65,27 +69,7 @@ export default function StaffDashboard() {
     consent;
 
   return (
-    <div className="min-h-screen">
-      <header className="sticky top-0 z-20 border-b border-slate-200 bg-white/90 backdrop-blur">
-        <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-3">
-          <div className="flex items-center gap-3">
-            <span className="grid h-10 w-10 place-items-center rounded-xl bg-clinical text-lg font-extrabold text-white">
-              S
-            </span>
-            <div>
-              <p className="font-extrabold leading-tight text-ink">
-                SAMAJH <span className="font-deva text-clinical">(समझ)</span>
-              </p>
-              <p className="text-xs font-semibold text-slate-500">Hospital Discharge Desk</p>
-            </div>
-          </div>
-          <span className="hidden rounded-full bg-clinical-soft px-3 py-1 text-xs font-bold text-clinical-dark sm:inline">
-            DPDPA 2023 aligned · 24h ephemeral links
-          </span>
-        </div>
-      </header>
-
-      <main className="mx-auto max-w-6xl space-y-6 px-4 py-8">
+    <div className="space-y-6">
         <section className="grid gap-6 lg:grid-cols-[1fr_1.15fr]">
           <div className="card">
             <h1 className="text-xl font-extrabold">1. Upload discharge summary</h1>
@@ -241,7 +225,24 @@ export default function StaffDashboard() {
               <p className="mt-1 text-sm text-slate-600">
                 Generates real Hindi/Gujarati text and server-rendered MP3 audio, then a 24-hour expiring link.
               </p>
+              <div className="mt-4">
+                <label className="label" htmlFor="title_label">
+                  Guide label (optional, non-PII)
+                </label>
+                <input
+                  id="title_label"
+                  className="input"
+                  maxLength={120}
+                  placeholder="e.g. Cardiology Discharge #14"
+                  value={titleLabel}
+                  onChange={(e) => setTitleLabel(e.target.value)}
+                />
+                <p className="mt-1 text-xs text-slate-500">
+                  Helps you recognise this guide in My Guides. Never include the patient's name.
+                </p>
+              </div>
               <PublishPanel
+                titleLabel={titleLabel}
                 draft={draft}
                 languages={languages}
                 consent={consent}
@@ -261,8 +262,6 @@ export default function StaffDashboard() {
             </div>
           </section>
         )}
-      </main>
-
       <footer className="border-t border-slate-200 py-6 text-center text-xs font-semibold text-slate-500">
         SAMAJH is a patient-education tool. It does not diagnose or prescribe.
       </footer>

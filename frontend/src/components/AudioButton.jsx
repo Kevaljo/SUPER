@@ -8,6 +8,7 @@ import { audioUrl } from '../api/client.js';
 export default function AudioButton({ src, fallbackText, lang, label, className = '', compact = false }) {
   const [state, setState] = useState('idle');
   const [error, setError] = useState('');
+  const [serverBroken, setServerBroken] = useState(false);
   const audioRef = useRef(null);
 
   const resolved = audioUrl(src);
@@ -24,8 +25,10 @@ export default function AudioButton({ src, fallbackText, lang, label, className 
     audio.onended = () => setState('idle');
     audio.onpause = () => setState((s) => (s === 'playing' ? 'idle' : s));
     audio.onerror = () => {
+      // The stored MP3 can be missing (older guides, or a failed TTS run).
+      // Speak with the device voice instead of dead-ending the patient.
       setState('idle');
-      setError('Audio could not be loaded.');
+      setServerBroken(true);
     };
     audioRef.current = audio;
     return () => {
@@ -37,7 +40,7 @@ export default function AudioButton({ src, fallbackText, lang, label, className 
 
   const play = async () => {
     setError('');
-    if (!src) {
+    if (!src || serverBroken) {
       speakFallback(fallbackText, lang, setState, setError);
       return;
     }
@@ -89,6 +92,18 @@ function speakFallback(text, lang, setState, setError) {
   window.speechSynthesis.cancel();
   const utter = new SpeechSynthesisUtterance(text);
   utter.lang = lang === 'hi' ? 'hi-IN' : lang === 'gu' ? 'gu-IN' : 'en-IN';
+  // Slower delivery for elderly listeners, and pin the installed regional voice so
+  // the device does not read Devanagari/Gujarati with a default English voice.
+  utter.rate = 0.85;
+  const match = window.speechSynthesis.getVoices().find((voice) => voice.lang === utter.lang);
+  if (match) {
+    utter.voice = match;
+  } else if (lang !== 'en') {
+    // Speaking Gujarati/Devanagari with a default English voice is unintelligible.
+    setState('idle');
+    setError(`This device has no ${lang === 'hi' ? 'Hindi' : 'Gujarati'} voice installed.`);
+    return;
+  }
   utter.onstart = () => setState('playing');
   utter.onend = () => setState('idle');
   setState('loading');

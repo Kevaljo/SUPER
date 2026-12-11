@@ -51,10 +51,34 @@ def _normalise(word: str) -> str:
     return re.sub(r"[^a-z0-9+/ ]", "", word.lower())
 
 
-def match_medicine(name_tokens: list[str]) -> tuple[str, dict] | None:
+def _custom_index(custom_terms: list[dict] | None) -> list[tuple[str, dict]]:
+    """This user's private aliases, checked before the global dictionary."""
+    if not custom_terms:
+        return []
+    items: list[tuple[str, dict]] = []
+    for term in custom_terms:
+        alias = _normalise(term.get("term_key", ""))
+        if not alias:
+            continue
+        display = (term.get("generic_name") or term.get("term_key") or "").strip().title()
+        items.append(
+            (
+                alias,
+                {
+                    "display": display,
+                    "purpose": (term.get("plain_description") or "").strip(),
+                },
+            )
+        )
+    return sorted(items, key=lambda pair: len(pair[0]), reverse=True)
+
+
+def match_medicine(
+    name_tokens: list[str], custom_terms: list[dict] | None = None
+) -> tuple[str, dict] | None:
     joined = " ".join(name_tokens)
     normalised = _normalise(joined)
-    for alias, entry in _alias_index():
+    for alias, entry in _custom_index(custom_terms) + _alias_index():
         if normalised.startswith(alias) or f" {alias} " in f" {normalised} ":
             return entry["display"], entry
     # Single-token fuzzy: known medicine is a prefix of the species name (e.g. Amlodipin)
@@ -68,7 +92,7 @@ def match_medicine(name_tokens: list[str]) -> tuple[str, dict] | None:
     return None
 
 
-def parse_medication(line: str) -> Medication | None:
+def parse_medication(line: str, custom_terms: list[dict] | None = None) -> Medication | None:
     dictionary = load_dictionary()
     abbrevs = dictionary["abbreviations"]
     timings_map = dictionary["timings"]
@@ -107,7 +131,7 @@ def parse_medication(line: str) -> Medication | None:
         return None
 
     reasons: list[str] = []
-    matched = match_medicine(name_tokens)
+    matched = match_medicine(name_tokens, custom_terms)
     if matched:
         display, entry = matched
         purpose = entry["purpose"]
