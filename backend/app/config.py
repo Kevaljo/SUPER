@@ -26,6 +26,10 @@ class Settings(BaseSettings):
     max_upload_mb: int = 15
     max_pdf_pages: int = 5
     cors_origins: str = "http://localhost:5173,http://127.0.0.1:5173"
+    trust_forwarded_for: bool = False
+    """Set TRUST_FORWARDED_FOR=true when a reverse proxy (nginx) sits in front, so the
+    X-Forwarded-For header, not the proxy's socket address, identifies the client.
+    Leave false when the port is exposed directly, or clients can spoof their IP."""
     ocr_languages: str = "eng+hin+guj"
     """Tesseract language set for the first OCR pass (tessdata names, '+'-joined)."""
     ocr_indian_languages: str = "hin+guj"

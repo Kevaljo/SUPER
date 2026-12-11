@@ -4,21 +4,49 @@ services:
       context: .
       dockerfile: backend/Dockerfile
     environment:
+      # Set these in .env (see .env.example). Defaults only suit a local machine.
       CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:8080,http://127.0.0.1:8080}
       PUBLIC_BASE_URL: ${PUBLIC_BASE_URL:-http://localhost:8080}
+      ADMIN_EMAILS: ${ADMIN_EMAILS:-}
+      COOKIE_SECURE: ${COOKIE_SECURE:-false}
+      TRUST_FORWARDED_FOR: ${TRUST_FORWARDED_FOR:-true}
+      # Podman network gateway >= 172.30.0.0/16 in rootless mode, so this is safe to default on.
+      FORWARDED_ALLOW_IPS: ${FORWARDED_ALLOW_IPS:-172.30.0.0/16}
+      BHASHINI_USER_ID: ${BHASHINI_USER_ID:-}
+      BHASHINI_API_KEY: ${BHASHINI_API_KEY:-}
+      BHASHINI_PIPELINE_ID: ${BHASHINI_PIPELINE_ID:-}
+      BHASHINI_TTS_PIPELINE_ID: ${BHASHINI_TTS_PIPELINE_ID:-}
     ports:
-      - "8000:8000"
+      # EXPOSE'd, not published: nginx is the only public door, which keeps the browser's
+      # page and the API on one origin so the SameSite=Lax session cookie works.
+      - "${FRONTEND_PORT:-8080}:80"
     volumes:
       - backend-runtime:/app/backend/app/runtime
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8000/api/health', timeout=4).status == 200 else 1)"]
+      interval: 30s
+      timeout: 5s
+      retries: 5
+      start_period: 40s
+    restart: unless-stopped
 
   frontend:
     build:
       context: .
       dockerfile: frontend/Dockerfile
+      args:
+        # Podman rootless network gateway; see frontend/nginx.conf and README.
+        PODMAN_DNS: ${PODMAN_DNS:-10.89.0.1}
     depends_on:
       - backend
     ports:
-      - "8080:80"
+      - "${FRONTEND_PORT:-8080}:80"
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1/healthz"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+    restart: unless-stopped
 
 volumes:
   backend-runtime:

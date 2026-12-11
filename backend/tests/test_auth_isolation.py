@@ -100,6 +100,31 @@ def test_register_sets_httponly_cookie(client: TestClient) -> None:
     assert client.get("/api/auth/me").status_code == 200
 
 
+def test_login_rate_limit_uses_forwarded_ip_when_trusted(client: TestClient, monkeypatch) -> None:
+    """Behind nginx every request shares the proxy's address; without this, one client's
+    failed logins would rate-limit the whole hospital."""
+    from app.config import get_settings
+
+    contact = {"email": "nobody@hospital.test", "password": "WrongPass123"}
+    settings = get_settings()
+
+    monkeypatch.setattr(settings, "trust_forwarded_for", False)
+    codes = {
+        client.post("/api/auth/login", json=contact, headers={"X-Forwarded-For": ip}).status_code
+        for ip in ("203.0.113.7", "198.51.100.9")
+    }
+    assert codes == {401}
+
+    monkeypatch.setattr(settings, "trust_forwarded_for", True)
+    monkeypatch.setattr(settings, "auth_rate_limit_attempts", 1)
+    first = client.post("/api/auth/login", json=contact, headers={"X-Forwarded-For": "203.0.113.7"})
+    same_ip = client.post("/api/auth/login", json=contact, headers={"X-Forwarded-For": "203.0.113.7"})
+    other_ip = client.post("/api/auth/login", json=contact, headers={"X-Forwarded-For": "198.51.100.9"})
+    assert first.status_code == 401
+    assert same_ip.status_code == 429
+    assert other_ip.status_code == 401
+
+
 def test_csrf_required_on_mutation(client: TestClient) -> None:
     _, _csrf = register(client, "csrfa")
     response = client.post("/api/generate-guide", json=guide_payload())
