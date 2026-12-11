@@ -98,6 +98,23 @@ Open http://localhost:5173 . Vite proxies `/api` to port 8000, so no CORS setup 
 in development. Then: drop a discharge summary → check the amber review flags → tick both
 consent boxes → **Publish Patient Guide** → scan the QR or click **Open Patient View**.
 
+## Run with Docker
+
+From the repository root, build and start both production images:
+
+```sh
+docker compose up --build
+```
+
+Open the app at http://localhost:8080 and the API docs at http://localhost:8000/docs.
+The frontend image serves the built React app and proxies `/api` requests to the backend
+container. The backend image includes Tesseract with English, Hindi, and Gujarati language
+data. Generated guides and audio are stored in the `backend-runtime` Docker volume.
+
+Set `CORS_ORIGINS` and `PUBLIC_BASE_URL` in the environment or a root `.env` file when
+deploying behind a different host. BHASHINI credentials can likewise be supplied to the
+backend container as environment variables.
+
 ## 4. Try the whole pipeline without a Tesseract install
 
 1. Open http://localhost:8000/docs and call `POST /api/extract` with any sample PDF, or
