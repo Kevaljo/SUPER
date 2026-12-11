@@ -1,5 +1,5 @@
 # SAMAJH (समझ) — Hospital Discharge Instruction Simplification
-
+Test automatic Jenkins deployment
 A working full-stack MVP: staff upload a printed discharge summary, the server runs real
 OCR, strips PII, segments the summary, applies a rule-based simplifier, translates and
 synthesises regional audio, and publishes a 24-hour patient link with a real QR code.
