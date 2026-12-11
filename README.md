@@ -49,7 +49,7 @@ real application is in `backend/` and `frontend/`.
 > HTTP 503 with a clear message.
 
 ## 1. Install Tesseract OCR
-
+Test automatic Jenkins deployment
 - **Windows**: install the UB-Mannheim build
   (https://github.com/UB-Mannheim/tesseract/wiki), then either add
   `C:\Program Files\Tesseract-OCR` to `PATH` or set `TESSERACT_CMD` in `backend/.env`.
