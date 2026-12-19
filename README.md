@@ -9,7 +9,7 @@ SAMAJH never diagnoses or prescribes. No generative model writes clinical text: 
 from fixed templates, and translation only changes the language.
 
 ---
-
+.
 ## Contents
 
 1. [How it works](#how-it-works)
